@@ -1,0 +1,1044 @@
+---
+title: "Analysis"
+output: html_document
+---
+
+# Nacionalismo y desarrollo socioeconómico
+
+En este estudio se pretende comprobar la relación entre el desarrollo socioeconómico de distintos países y la naturaleza de sus gobiernos. Con ello se pretende responder a la pregunta de "¿Contribuyen realmente los gobiernos nacionalistas al desarrollo de los países o ese mensaje es un bulo propagandístico?".
+
+## Origen de los datos
+
+Estos datos provienen de los datos que se usaron para el estudio de **The Economist** llamado *"How cynical leaders are whipping up nationalism to win and abuse power"*, los cuales fueron enriquecidos con los datos del dataset publicado en Kaggle titulado *"Global Economy Indicators"* publicado por **Prasad Patil**. Los datos del estudio original pueden encontrarse en éste [Repositorio de Github](https://github.com/TheEconomist/the-economist-nationalism-and-corruption).
+
+## Descripción del dataset
+
+Este dataset, aun pendiente de limpieza, contiene los siguientes campos:
+
+-   **iso3c:** Código ISO de 3 dígitos del país
+-   **year:** Año
+-   **country_name:** Nombre del país
+-   **v2exl_legitideol:** Indice de justificación de la legitimación del poder del gobierno en base a una ideología concreta (indicador general)
+-   **v2exl_legitideolcr_0:** Gobierno usa el nacionalismo como justificación para legitimar su poder
+-   **v2exl_legitideolcr_1:** Gobierno usa el socialismo o el comunismo como justificación para legitimar su poder
+-   **v2exl_legitideolcr_2:** Gobierno usa la ideología restaurativa o conservadora como justificación para legitimar su poder
+-   **v2exl_legitideolcr_3:** Gobierno apela a ideologías separatistas o autonomistas para justificar su poder
+-   **v2exl_legitideolcr_4:** Gobierno apela a la religión para justificar su poder
+-   **top_ideology:** Ideología dominante en la región de todos los índices anteriores
+-   **nationalism:** Si al menos el 10% de expertos cree que la ideología es nacionalista o religiosa se indíca el índice de justificación para la legitimación del poder del gobierno. Si no es nacionalista el contenido es NA.
+-   **wdi_prop_less_2_usd_day:** Proporción de la población que gana menos de 2\$ americanos al día (índice de pobreza)
+-   **wdi_gdppc_nominal:** PIB per capita en dolares corrientes (nominal)
+-   **wdi_gdppc_ppp:** PIB per capita en dolares internacionales
+-   **wdi_urban_population_pct:** Porcentaje de población urbana dentro del total
+-   **wdi_urban_pop_1m_cities_pct:** Porcentaje de población que vive en ciudades de más de 1 millón de habitantes
+-   **wdi_gini_index:** Índice de Gini, que mide la desigualdad de ingresos (0 = igualdad perfecta, 100 = máxima desigualdad)
+-   **wdi_life_expectancy_at_birth:** Esperanza de vida en años dentro de ese país
+-   **wdi_pop_over_65:** Proporción de la población por encima de los 65 años
+-   **wdi_pop_under_15:** Proporción de la población por debajo de los 15 años
+-   **corruption:** Indice de corrupción (CPI) que va de 0 a 100 siendo 0 muy corruption y 100 casi nula corrupción
+-   **regime_use_of_ideology_measure:** Equivale a la columna v2exl_legitideol, tiene la misma información
+-   **ideology_is_nationalist_percent_of_experts:** Equivale a la columna v2exl_legitideol_0, tiene la misma información
+-   **ideology_is_socialist_or_communist_percent_of_experts:** Equivale a la columna v2exl_legitideol_1, tiene la misma información
+-   **ideology_is_restorative_or_conservative_percent_of_experts:** Equivale a la columna v2exl_legitideol_2, tiene la misma información
+-   **ideology_is_separatist_or_autonomist_percent_of_experts:** Equivale a la columna v2exl_legitideol_3, tiene la misma información
+-   **ideology_is_religious_percent_of_experts:** Equivale a la columna v2exl_legitideol_4, tiene la misma información
+-   **AMA exchange rate:** Tipo de cambio del país según la fuente AMA (Average Market Rate).
+-   **Population:** Población total del país en ese año.
+-   **Currency:** Moneda oficial del país.
+-   **Per capita GNI:** Ingreso Nacional Bruto per cápita, en dólares estadounidenses.
+-   **Agriculture, hunting, forestry, fishing (ISIC A-B):** Valor agregado de actividades agrícolas, caza, silvicultura y pesca.
+-   **Changes in inventories:** Variación en existencias o inventarios de bienes.
+-   **Construction (ISIC F):** Valor agregado del sector de la construcción.
+-   **Exports of goods and services:** Valor de las exportaciones de bienes y servicios.
+-   **Final consumption expenditure:** Gasto final total en bienes y servicios dentro de la economía.
+-   **General government final consumption expenditure:** Gasto final del gobierno en bienes y servicios.
+-   **Gross capital formation:** Inversión total en capital fijo y cambios en inventarios.
+-   **Gross fixed capital formation (including Acquisitions less disposals of valuables):** Inversión en activos fijos tangibles, incluyendo compras netas de bienes valiosos.
+-   **Household consumption expenditure (including Non-profit institutions serving households):** Gasto de los hogares y de instituciones sin fines de lucro que sirven a los hogares.
+-   **Imports of goods and services:** Valor de las importaciones de bienes y servicios.
+-   **Manufacturing (ISIC D):** Valor agregado del sector manufacturero.
+-   **Mining, Manufacturing, Utilities (ISIC C-E):** Valor agregado de minería, manufactura y servicios públicos.
+-   **Other Activities (ISIC J-P):** Valor agregado de otros sectores económicos, incluyendo servicios financieros, educación, salud y administración pública.
+-   **Total Value Added:** Suma del valor agregado de todos los sectores de la economía.
+-   **Transport, storage and communication (ISIC I):** Valor agregado de transporte, almacenamiento y telecomunicaciones.
+-   **Wholesale, retail trade, restaurants and hotels (ISIC G-H):** Valor agregado del comercio al por mayor y menor, restaurantes y hoteles.
+-   **Gross National Income(GNI) in USD:** Ingreso Nacional Bruto total en dólares estadounidenses.
+-   **Gross Domestic Product (GDP):** Producto Interno Bruto total, valor de todos los bienes y servicios producidos en el país.
+
+### Importación de los datos y exploración inicial
+
+```{r}
+data = read.csv("data//nationalism_corruption_socioeconomy.csv")
+print(str(data))
+```
+
+Puede verse en una exploración inicial que las variables numéricas se han exportado correctamente pero hay algunas que deben modificar su tipología. Concretamente, variables como `year`, la cual debe pasar a ser *timestamp* dado que no es un número cualquiera y las variables categóricas como `country_name` o `top_ideology` deben pasar a ser variables tipo *factor*. También observo varias variables que contienen NAs, a continuación se muestra el conteo de valores NAs de aquellas columnas que los tienen:
+
+```{r}
+# Tabla con conteo de valores NA
+na_nonzero = data.frame(
+ variable = names(data),
+ n_na = colSums(is.na(data))
+)
+
+# Selecciono solo aquellos diferentes a 0
+na_nonzero = na_nonzero[na_nonzero$n_na > 0, ]
+
+# Quito Row names para una visión más limpia
+row.names(na_nonzero) <- NULL
+
+print(na_nonzero)
+
+```
+
+Pueden observarse bastantes valores faltantes repartidos en un total de 10 variables. La presencia de valores NA se nota especialmente en las variables `wdi_prop_less_2_usd_day`, `wdi_gini_index` y `corruption` aunque destacan otrasdentro del dataset. Será necesaria una investigación profunda de la naturaleza de cada una de las variables para decidir como lidiar con cada uno de los valores NAs.
+
+### Selección de variables
+
+Como se ha podido comprobar, el dataset es muy variado y extenso, no todas las variables son necesarias para responder a la pregunta que he planteado, por lo que lo primero que debo hacer es eliminar aquellas que no me aporten información relevante para el estudio o que contengan un número excesivo de NAs y puedan ser sustituidas por otras que aporten información similar. A continuación generaré el subset de variables según su significado, para ello, lo primero que voy a hacer será almacenar sus nombres en un vector para no cometer errores en el proceso
+
+```{r}
+selected_vars = c(
+  "iso3c",
+  "country_name",
+  "year",
+  "v2exl_legitideol",
+  "v2exl_legitideolcr_0",
+  "v2exl_legitideolcr_1",
+  "v2exl_legitideolcr_2",
+  "v2exl_legitideolcr_3",
+  "v2exl_legitideolcr_4",
+  "top_ideology",
+  "nationalism",
+  "corruption",
+  "Per.capita.GNI",
+  "Gross.Domestic.Product..GDP.",
+  "Gross.National.Income.GNI..in.USD",
+  "Total.Value.Added",
+  "Agriculture..hunting..forestry..fishing..ISIC.A.B.",
+  "Manufacturing..ISIC.D.",
+  "Mining..Manufacturing..Utilities..ISIC.C.E.",
+  "Other.Activities..ISIC.J.P.",
+  "Gross.capital.formation",
+  "Gross.fixed.capital.formation..including.Acquisitions.less.disposals.of.valuables.",
+  "Final.consumption.expenditure",
+  "Household.consumption.expenditure..including.Non.profit.institutions.serving.households.",
+  "General.government.final.consumption.expenditure",
+  "Exports.of.goods.and.services",
+  "Imports.of.goods.and.services",
+  "Population",
+  "wdi_urban_population_pct",
+  "wdi_life_expectancy_at_birth",
+  "wdi_pop_over_65",
+  "wdi_pop_under_15"
+)
+```
+
+Los atributos seleccionados se pueden dividir en 4 grandes grupos en cuanto a significado. A continuación se muestra una tabla resumen con los grupos, las variables y su significado:
+
+| Grupo | Atributo | Descripción |
+|------------------|-----------------------|-------------------------------|
+| ***Identificativos*** | *iso3c* | (Chr) Código ISO de 3 dígitos del país. |
+| ***Identificativos*** | *country_name* | (Chr) Nombre del país. |
+| ***Identificativos*** | *year* | (Int) Número correspondiente al año en el que se tomaron los datos. |
+| ***Ideológicos*** | *v2exl_legitideol* | (Num) Índice general que mide en qué medida el gobierno justifica la legitimación de su poder en base a una ideología concreta. |
+| ***Ideológicos*** | *v2exl_legitideolcr_0* | (Num) Proporción de expertos que consideran que el gobierno usa el nacionalismo como justificación ideológica de su poder. |
+| ***Ideológicos*** | *v2exl_legitideolcr_1* | (Num) Proporción de expertos que consideran que el gobierno usa el socialismo o comunismo como justificación ideológica de su poder. |
+| ***Ideológicos*** | *v2exl_legitideolcr_2* | (Num) Proporción de expertos que consideran que el gobierno usa ideología restaurativa o conservadora como justificación de su poder. |
+| ***Ideológicos*** | *v2exl_legitideolcr_3* | (Num) Proporción de expertos que consideran que el gobierno apela a ideologías separatistas o autonomistas. |
+| ***Ideológicos*** | *v2exl_legitideolcr_4* | (Num) Proporción de expertos que consideran que el gobierno apela a la religión como justificación ideológica. |
+| ***Ideológicos*** | *top_ideology* | (Chr) Ideología dominante según la mayor proporción de expertos entre las categorías ideológicas consideradas. |
+| ***Ideológicos*** | *nationalism* | (Num) Índice de legitimación ideológica del poder basado exclusivamente en nacionalismo o religión cuando al menos el 10% de expertos así lo consideran; en caso contrario toma valor 0. |
+| ***Económicos*** | *corruption* | (Num) Índice de percepción de la corrupción (CPI), de 0 a 100, donde valores más altos indican menor corrupción. |
+| ***Económicos*** | *wdi_gdppc_nominal* | (Num) Producto Interior Bruto per cápita en dólares corrientes (valor nominal). |
+| ***Económicos*** | *Per.capita.GNI* | (Num) Ingreso Nacional Bruto per cápita en dólares estadounidenses. |
+| ***Económicos*** | *Gross.Domestic.Product..GDP.* | (Num) Producto Interior Bruto total del país en dólares estadounidenses. |
+| ***Económicos*** | *Gross.National.Income.GNI..in.USD* | (Num) Ingreso Nacional Bruto total del país en dólares estadounidenses. |
+| ***Económicos*** | *Total.Value.Added* | (Num) Valor agregado total de la economía, suma del valor agregado de todos los sectores productivos. |
+| ***Económicos*** | *Agriculture..hunting..forestry..fishing..ISIC.A.B.* | (Num) Valor agregado del sector primario: agricultura, silvicultura, caza y pesca. |
+| ***Económicos*** | *Manufacturing..ISIC.D.* | (Num) Valor agregado del sector manufacturero. |
+| ***Económicos*** | *Mining..Manufacturing..Utilities..ISIC.C.E.* | (Num) Valor agregado conjunto de minería, manufactura y servicios públicos. |
+| ***Económicos*** | *Other.Activities..ISIC.J.P.* | (Num) Valor agregado de otros sectores económicos, incluyendo servicios financieros, educación, salud y administración pública. |
+| ***Económicos*** | *Gross.capital.formation* | (Num) Inversión total en capital fijo y variación de inventarios. |
+| ***Económicos*** | *Gross.fixed.capital.formation..including.Acquisitions.less.disposals.of.valuables.* | (Num) Inversión en activos fijos tangibles, excluyendo variaciones en inventarios. |
+| ***Económicos*** | *Final.consumption.expenditure* | (Num) Gasto final total en bienes y servicios de la economía. |
+| ***Económicos*** | *Household.consumption.expenditure..including.Non.profit.institutions.serving.households.* | (Num) Gasto de consumo de los hogares y de instituciones sin ánimo de lucro al servicio de los hogares. |
+| ***Económicos*** | *General.government.final.consumption.expenditure* | (Num) Gasto final del gobierno en bienes y servicios. |
+| ***Económicos*** | *Exports.of.goods.and.services* | (Num) Valor total de las exportaciones de bienes y servicios. |
+| ***Económicos*** | *Imports.of.goods.and.services* | (Num) Valor total de las importaciones de bienes y servicios. |
+| ***Poblacionales*** | *Population* | (Int) Población total del país en ese año. |
+| ***Poblacionales*** | *wdi_urban_population_pct* | (Num) Porcentaje de población que reside en áreas urbanas. |
+| ***Poblacionales*** | *wdi_life_expectancy_at_birth* | (Num) Esperanza de vida al nacer en años. |
+| ***Poblacionales*** | *wdi_pop_over_65* | (Num) Proporción de la población con más de 65 años. |
+| ***Poblacionales*** | *wdi_pop_under_15* | (Num) Proporción de la población menor de 15 años. |
+
+He dividido las variables en 4 grupos que hacen referencia la siguiente información:
+
+-   **Identificativos:** Atributos cuya finalidad es identificar los datos en el geográficamente y en el eje temporal.
+
+-   **Ideológicos:** Atributos esenciales para encapsular el desglose de la información ideológica del gobierno de la región.
+
+-   **Económicos:** Atributos esenciales para encapsular la información sobre la riqueza del país en cuestión y sus índices de corrupción asociados si los hay.
+
+-   **Poblacionales:** Atributos que dibujan la imagen de la población (cómo de anciana o joven es) y su esperanza de vida.
+
+Estas definen el siguiente dataset:
+
+```{r}
+data_subset = data[, selected_vars]
+```
+
+En él, como ya sabemos, hay varias columnas con valores `NA`. Estas son las siguientes:
+
+```{r}
+# Tabla con conteo de valores NA
+na_nonzero = data.frame(
+ variable = names(data_subset),
+ n_na = colSums(is.na(data_subset))
+)
+
+# Selecciono solo aquellos diferentes a 0
+na_nonzero = na_nonzero[na_nonzero$n_na > 0, ]
+
+# Quito Row names para una visión más limpia
+row.names(na_nonzero) <- NULL
+
+print(na_nonzero)
+```
+
+Esta información se utilizará en la siguiente sección para realizar una limpieza de variables.
+
+## Limpieza de datos
+
+### Gestión del formato de los atributos
+
+A continuación voy a formatear correctamente las variables pertinentes dentro del dataset:
+
+```{r}
+# Conversión de variables categóricas a Factor
+data_subset$iso3c = factor(data_subset$iso3c)
+data_subset$country_name = factor(data_subset$country_name)
+data_subset$top_ideology = factor(data_subset$top_ideology)
+
+# Resultado
+print(str(data_subset))
+```
+
+Se han transformado todas las variables categóricas en tipo factor. La variable año no necesita transformación a otro formato ya que el año en formato *Integer* es completamente válido.
+
+### Gestión de valores faltantes
+
+```{r}
+print("Lista de variables con NAs:")
+print(na_nonzero$variable)
+```
+
+A continuación voy a analizar una a una las variables con valores NAs y tratándo esos valores faltantes. Esto lo voy a realizar en una copia del dataset `data_subset` para preservar los valores originales.
+
+```{r}
+data_cleansed = data_subset
+```
+
+#### Variable 'v2exl_legitideol'
+
+Esta variables solo tiene 29 valores NA, para analizar su relación con otras variables voy a observarlos directamente:
+
+```{r}
+# Seleccionar filas con NA en v2exl_legitideol
+na_legitideol_df = subset(
+ data_cleansed,
+ is.na(v2exl_legitideol),
+ select = c(
+ country_name,
+ year,
+ top_ideology,
+ v2exl_legitideol,
+ v2exl_legitideolcr_0,
+ v2exl_legitideolcr_1,
+ v2exl_legitideolcr_2,
+ v2exl_legitideolcr_3,
+ v2exl_legitideolcr_4
+ )
+)
+
+# Mostrar el resultado
+na_legitideol_df
+```
+
+Los valores faltantes perentecen principalmente a *Papua New Guinea* (especialmente a este país) y a *Solomon Islands*. Tras revisar el dataset y comparar entradas de combinaciones de valores de los distintos índices `v2exl_legitideolcr_` no se pueden predecir los valores de `v2exl_legitideol`. Esta variable no es trivial, indica mediante un valor normalizado en qué medida el gobierno usa una ideología concreta para justificar su gobierno. Como no hay forma de predecirla y soloo hay 29 valores faltantes, voy a eliminar esos valores del dataset ya que suponen solo un 0.4% de los datos, lo cual es una pérdida asumible. Aun así como Guinea solo tiene un año faltante voy a imputar ese valor como el del año anterior ya que parece que sigue una tendencia más o menos estable como se ve a continuación:
+
+```{r}
+# Últimos registros de Guinea
+guinea_df = subset(data_cleansed, country_name == "Guinea")
+guinea_df = guinea_df[order(guinea_df$year), ]
+
+tail(guinea_df[, c("year", "v2exl_legitideol")], 5)
+```
+
+A continuación imputo el último valor y vuelvo a mostrar los últimos valores:
+
+```{r}
+# Imputo 2021 con el dato de 2020
+data_cleansed$v2exl_legitideol[
+ data_cleansed$country_name == "Guinea" & data_cleansed$year == 2021
+] = guinea_df$v2exl_legitideol[guinea_df$year == 2020]
+
+# Muestro de nuevo los valores
+guinea_df = subset(data_cleansed, country_name == "Guinea")
+guinea_df = guinea_df[order(guinea_df$year), ]
+
+tail(guinea_df[, c("year", "v2exl_legitideol")], 5)
+```
+
+Una vez recuperado ese valor faltante, voy a eliminar los 28 restantes ya que no son fácilmente recuperables:
+
+```{r}
+data_cleansed = subset(data_cleansed, !is.na(v2exl_legitideol))
+```
+
+Vuelvo a mostrar los NAs si los hay:
+
+```{r}
+# Seleccionar filas con NA en v2exl_legitideol
+na_legitideol_df = subset(
+ data_cleansed,
+ is.na(v2exl_legitideol),
+ select = c(
+ country_name,
+ year,
+ top_ideology,
+ v2exl_legitideol,
+ v2exl_legitideolcr_0,
+ v2exl_legitideolcr_1,
+ v2exl_legitideolcr_2,
+ v2exl_legitideolcr_3,
+ v2exl_legitideolcr_4
+ )
+)
+
+# Mostrar el resultado
+na_legitideol_df
+```
+
+La variable `v2exl_legitideol` ha sido limpiada de NAs satisfactoriamente.
+
+#### Variable 'nationalism'
+
+Esta variable es un poco especial ya que es una variable construida tal y como se puede ver en el repostorio original. Concretamente, en el script de R se indica el siguiente código para construirla:
+
+```         
+# Define nationalism as the extent to which the government is assessed as deriving legitimacy through ideology, and at least 10% of experts assess this as motivated by nationalism, or “restorative/conservative”.
+
+ve$nationalism <- ve$v2exl_legitideol
+#ve$nationalism[!(ve$v2exl_legitideolcr_0 > 0.1 | ve$v2exl_legitideolcr_2 > 0.1 | ve$v2exl_legitideolcr_4 > 0.1)] <- NA
+ve$nationalism[!(ve$v2exl_legitideolcr_0 > 0.1 | ve$v2exl_legitideolcr_4 > 0.1)] <- NA
+```
+
+Tal y como se indica, la variable toma el valor de la variable `v2exl_legitideol`, que sigue una escala de 1 a 5 e indica en qué grado el gobierno utiliza su ideología para legitimar su poder. Aun así, esto solo se registra si el gobierno tiene tintes nacionalistas. Para ello, se sigue el criterio mediante el cual al menos un 10% de los expertos indican que la ideología es nacionalista (`v2exl_legitideolcr_0 > 0.1`) o religiosa (`v2exl_legitideolcr_4 > 0.1`). Es decir, si no se cumplen alguna de las dos condiciones, no se considera un gobierno nacionalista. Por este motivo, para imputar estos valores faltantes, lo más correcto es definir que los valores NAs faltantes se corresponden con un valor numérico de **0**, implicando ausencia de ideología nacionalista en la legitimación del poder.
+
+```{r}
+# Imputación de NAs de nationalism
+data_cleansed$nationalism[is.na(data_cleansed$nationalism)] = 0
+
+# Comprobación
+sum(is.na(data_cleansed$nationalism))
+```
+
+Aunque esto habrá modificado ligeramente la distribución de los datos, el valor 0 mantiene el significado original del NA por lo que no se ha perdido información.
+
+#### Variable 'corruption'
+
+Tras una observación directa preliminar en el visualizador de `View()` en RStudio, parece que los datos faltantes siguen un patrón temporal en el que los datos solo aparecen a partir de 2012. Para ello, tengo que verificar como se agrupan los NAs según el año:
+
+```{r}
+# Conteo de NA por año
+na_by_year = tapply(is.na(data_cleansed$corruption), data_cleansed$year, sum)
+
+# Gráfico
+plot(
+ names(na_by_year),
+ na_by_year,
+ type = "l",
+ xlab = "Año",
+ ylab = "Número de valores NA",
+ main = "Valores faltantes para `corruption` por año"
+)
+
+# Guardo en carpeta
+
+png(
+  filename = "graphs/Valores faltantes para corruption por año.png",
+  width = 1600,
+  height = 1200,
+  res = 300
+)
+
+plot(
+ names(na_by_year),
+ na_by_year,
+ type = "l",
+ xlab = "Año",
+ ylab = "Número de valores NA",
+ main = "Valores faltantes para `corruption` por año"
+)
+
+dev.off()
+```
+
+Parece que hasta 2012 los datos de corrupción no aparecen y, además, parece que algunos paises no tienen datos hasta 1990 puesto que el conteo inicial de paises es de 154. Esto nos indica que los datos de corrupción no se recogieron hasta el año 2012 y que hasta 2011 no todos los paises presentes reportaron sus datos. A contniuación voy a analizar qué paises faltan a partir de 2012:
+
+```{r}
+missing_years_by_country = tapply(
+ data$year[data$year >= 2012 & is.na(data$corruption)],
+ data$country_name[data$year >= 2012 & is.na(data$corruption)],
+ function(x) paste(sort(unique(x)), collapse = ", ")
+)
+
+missing_years_df <- data.frame(
+ country = names(missing_years_by_country),
+ missing_years = unname(missing_years_by_country),
+ row.names = NULL
+)
+
+missing_years_df
+```
+
+Paises como Barbados, Eswatini, Seychelles y Sudan del Sur tienen datos faltantes puntuales que son fácilmente corregibles usando la media del pais ya que faltan solo 1 o 2 puntos. Podría hacerse también con otros paises que tienen entre 3 y 5 puntos perdidos. El único caso en el que no sería posible sería Fiji ya que le faltan todos los años menos 1 y no hay valores con los que calcular la media u otro estadístico para cubrir los valores faltantes.
+
+Para solucionar este problema voy a sustituir todos los valores faltantes a partir de 2012 excepto los de Fiji. Esto lo voy a hacer imputando los valores faltantes como la mediana de los datos de corrupción entre los años 2012 y 2021:
+
+```{r}
+# Países a imputar (excluyendo Fiji)
+countries_to_impute = c(
+ "Barbados", "Equatorial Guinea", "Maldives", "Solomon Islands",
+ "South Sudan", "Eswatini", "Seychelles", "Vanuatu"
+)
+
+# Recorro los países a imputar
+for (country in countries_to_impute) {
+ 
+ # Índices con datos observados (>=2012)
+ idx_obs = which(
+ data_cleansed$country_name == country &
+ data_cleansed$year >= 2012 &
+ !is.na(data_cleansed$corruption)
+ )
+ 
+ # Solo imputo si hay al menos un valor observado
+ if (length(idx_obs) > 0) {
+ 
+ med_country = median(data_cleansed$corruption[idx_obs])
+ 
+ # Índices a imputar (NA a partir de 2012)
+ idx_na = which(
+ data_cleansed$country_name == country &
+ data_cleansed$year >= 2012 &
+ is.na(data_cleansed$corruption)
+ )
+ 
+ # Imputación directa sobre la columna original
+ data_cleansed$corruption[idx_na] = med_country
+ }
+}
+```
+
+Puede comprobarse el cambio efectivo a continuación:
+
+```{r}
+# Filtro filas con NA en corruption a partir de 2012
+tmp = subset(data_cleansed, year >= 2012 & is.na(corruption))
+
+# Agrupo por país
+missing_years_df = aggregate(
+ year ~ country_name,
+ data = tmp,
+ FUN = function(x) paste(sort(unique(x)), collapse = ", ")
+)
+
+# Renombrar columnas
+names(missing_years_df) = c("country", "missing_years")
+
+missing_years_df
+
+```
+
+La variable corruption ha sido limpiada eficientemente. Se han mantenido solo los NA previos a 2012 puesto que tienen un significado importante, el resto han sido imputados con la mediana puesto que la media es más susceptible a outliers si los hubiese. Aun así, el numero de outliers en esta variable sigue siendo excesivo, la voy a mantener porque me interesa para realizar ciertos análisis estadísticos pero la eliminaré cuando llegue el momento de usar modelos.
+
+#### Variable 'Manufacturing..ISIC.D.'
+
+La variable `Manufacturing..ISIC.D.` recoge el valor agregado del sector manufacturero del país, es decir, el valor del sector industrial del país. A continuación voy a comprobar si los valores faltantes se deben al periodo temporal:
+
+```{r}
+# Conteo de NA por año
+na_by_year = tapply(is.na(data_cleansed$Manufacturing..ISIC.D.), data_cleansed$year, sum)
+
+# Gráfico
+plot(
+ names(na_by_year),
+ na_by_year,
+ type = "l",
+ xlab = "Año",
+ ylab = "Número de valores NA",
+ main = "Valores faltantes para `Manufacturing..ISIC.D.` por año"
+)
+
+# Guardo el gráfico
+png(
+  filename = "graphs/Valores faltantes para Manufacturing ISIC D por año.png",
+  width = 1600,
+  height = 1200,
+  res = 300
+)
+
+plot(
+ names(na_by_year),
+ na_by_year,
+ type = "l",
+ xlab = "Año",
+ ylab = "Número de valores NA",
+ main = "Valores faltantes para `Manufacturing..ISIC.D.` por año"
+)
+
+dev.off()
+```
+
+Podemos ver que efectivamente se deben al periodo temporal, aun así, también podemos ver que solo falta 1 por año y que faltan un total de 34 NAs. Esto indica que faltan los datos de 1 paísdesde 1970 hasta 2005 aproximadamente. A continuación vamos a ver exactamente de qué país se trata y qué años faltan:
+
+```{r}
+# DF con conteo de NAs por país
+na_manufacturing_df = aggregate(
+  is.na(Manufacturing..ISIC.D.) ~ country_name,
+  data = data_cleansed,
+  FUN = sum
+)
+
+# Renombro columna de conteo de NAs
+colnames(na_manufacturing_df)[2] = "n_missing_years"
+
+# Filtro para países con al menos 1 NA
+na_manufacturing_df = na_manufacturing_df[na_manufacturing_df$n_missing_years > 0, ]
+
+na_manufacturing_df
+```
+
+Podemos ver que china es el país que contiene todos los NAs para el sector manufacturero. Aunque es un país muy importante dentro del esquema global, es el responsable de la falta de datos. Además, al no reportar sus datos hasta 2005 no podemos de ninguna forma inferir los datos anteriores por lo que la forma más correcta de tratar estos NAs es eliminar las filas.
+
+```{r}
+data_cleansed = data_cleansed[!is.na(data_cleansed$Manufacturing..ISIC.D.), ]
+
+# comprobación
+sum(is.na(data_cleansed$Manufacturing..ISIC.D.))
+```
+
+El tratamiento de los NAs de `Manufacturing..ISIC.D.` ha sido finalizado con éxito.
+
+#### Variable 'wdi_life_expectancy_at_birth'
+
+La variable `wdi_life_expectancy_at_birth` recoge el valor de la esperanza de vida en años en ese momento para ese país concreto. La variable tiene un total de 172 valores faltantes en la comprobación inicial, a continuación voy a comprobar si los valores faltantes se deben al periodo temporal:
+
+```{r}
+# Conteo de NA por año
+na_by_year = tapply(is.na(data_cleansed$wdi_life_expectancy_at_birth), data_cleansed$year, sum)
+
+# Gráfico
+plot(
+ names(na_by_year),
+ na_by_year,
+ type = "l",
+ xlab = "Año",
+ ylab = "Número de valores NA",
+ main = "Valores faltantes para `wdi_life_expectancy_at_birth` por año"
+)
+
+# Guardo el gráfico
+png(
+  filename = "graphs/Valores faltantes para wdi_life_expectancy_at_birth por año.png",
+  width = 2000,
+  height = 1200,
+  res = 300
+)
+
+plot(
+ names(na_by_year),
+ na_by_year,
+ type = "l",
+ xlab = "Año",
+ ylab = "Número de valores NA",
+ main = "Valores faltantes para `wdi_life_expectancy_at_birth` por año"
+)
+
+dev.off()
+```
+
+Parece que faltan mayoritariamente los datos a partir de 2020 y que hay un total de 174 datos faltantes aunque tambien se aprecian faltas antes de 1970, 1990 y 2000. Es decir, faltan los datos de todos los paises en el año 2021 y algunos datos puntuales antes. A continuación muestro exactamente qué años faltan exactamente:
+
+```{r}
+# Años únicos que tienen al menos un NA
+years_with_na = sort(unique(data_cleansed$year[is.na(data_cleansed$wdi_life_expectancy_at_birth)]))
+
+# Data frame agregando número de NAs y los países afectados por año
+na_summary = data.frame(
+  year = years_with_na,
+  n_nas = sapply(years_with_na, function(y) sum(is.na(data_cleansed$wdi_life_expectancy_at_birth[data_cleansed$year == y]))),
+  paises = sapply(years_with_na, function(y) paste(
+    data_cleansed$country_name[data_cleansed$year == y & is.na(data_cleansed$wdi_life_expectancy_at_birth)],
+    collapse = ", "
+  ))
+)
+
+# Resultado
+na_summary
+```
+
+Podemos ver que entre 1970 y 1979 faltan los datos de *Sychelles*, entre 1990 y 1999 faltan los datos de *Serbia* y en 2021 faltan los datos de los 154 paises. Para imputar estos valores voy a utilizar 2 estrategias distintas:
+
+-   Para los datos de *Sychelles* y *Serbia* voy a imputar los datos previos a 2021 con el valor de la mediana para no alterar en exceso la distribución de los datos.
+-   Para los datos del año 2021 voy a imputar los valores faltantes usando el valor correspondiente de cada país del año 2020 puesto que dada la tendencia a aumentar la esperanza de vida, lo más probable es que este sea el valor más parecido.
+
+A continuación voy a imputar los valores NA de *Sychelles* y *Serbia*:
+
+```{r}
+# Definimos los países a imputar
+paises_a_imputar = c("Seychelles", "Serbia")
+
+for (pais in paises_a_imputar) {
+  # Calculo la mediana del país ignorando NAs
+  mediana_pais = median(data_cleansed$wdi_life_expectancy_at_birth[data_cleansed$country_name == pais], na.rm = TRUE)
+  
+  # Sustituyo NAs previos a 2021 con la mediana
+  data_cleansed$wdi_life_expectancy_at_birth[
+    data_cleansed$country_name == pais & 
+    data_cleansed$year < 2021 & 
+    is.na(data_cleansed$wdi_life_expectancy_at_birth)
+  ] = mediana_pais
+}
+```
+
+A continuación compruebo que solo quedan por imputar los NAs de 2021:
+
+```{r}
+# Comprobación: sumatorio de NAs
+sum(is.na(data_cleansed$wdi_life_expectancy_at_birth))
+```
+
+Para imputar estos valores voy a utilizar el valor del año anterior, puesto que será el más parecido al valor faltante original excepto en casos puntuales:
+
+```{r}
+# Imputación de la esperanza de vida al nacer
+
+# Bucle para todos los paises
+for (country in unique(data_cleansed$country_name)) {
+  
+  # Almaceno el valor del año 2020 para ese país
+  value_2020 = data_cleansed$wdi_life_expectancy_at_birth[
+    data_cleansed$country_name == country & data_cleansed$year == 2020
+  ]
+  
+  # Imputo el NA de 2021 con el valor de 2020
+  data_cleansed$wdi_life_expectancy_at_birth[
+    data_cleansed$country_name == country & data_cleansed$year == 2021
+  ] = value_2020
+}
+
+# Comprobación: sumatorio de NAs
+sum(is.na(data_cleansed$wdi_life_expectancy_at_birth))
+```
+
+Ahora que ya están corregidos en la medida de lo posible los valores NA, es el momento de proceder al contraste de hipótesis, esto me ayudará a justificar mis gráficos de Flourish.
+
+## Constraste de hipótesis
+
+En esta sección se van a realizar distintos tests de hipótesis para probar en este orden:
+
+-   Normalidad de la distribución
+-   Homogeneidad de las varianzas
+-   Test para detectar diferencias entre los países nacionalistas y no nacionalistas
+
+### Test de normalidad: Shapiro-Wilk por grupos
+
+Mediante este test voy a poder justificar el uso de tests paramétricos y no paramétricos para cada una de las variables. A continuación voy a realizar un test de _Shapiro-Wilk_ para cada variable por grupos de `nationalist_dummy` y capturar sus resultados. Este test se va a realizar por grupos ya sé que dentro de la variable hay varios tipos de gobiernos con distintas distribuciones, aunque yo estoy considerando solo 2 grupos, lo cual hay que tenerlo en cuenta ya que no puedo estudiar 2 distribuciones distintas como si fueran solo una.
+
+```{r}
+library(dplyr)
+
+# Creo dummy para gobiernos nacionalistas
+data_cleansed <- data_cleansed %>%
+  mutate(nationalist_dummy = ifelse(top_ideology == "nationalist", 1, 0))
+```
+
+```{r}
+# Me quedo solo con las variables numéricas (excluyendo la dummy)
+vars_num = data_cleansed %>%
+  select(-nationalist_dummy, -year) %>%
+  select(where(is.numeric)) %>%
+  names()
+
+# Creo el dataframe
+normality_results = data.frame()
+
+# Recorro las distintas variables
+for (v in vars_num) {
+  
+  # Para cada grupo
+  for (g in c(0, 1)) {
+    
+    # Guardo los datos del grupo
+    x = data_cleansed %>% filter(nationalist_dummy == g) %>% pull(v)
+    
+    # Aplico el test Shapiro-wilk
+    test = shapiro.test(x)
+    
+    # Almaceno los resultados en el dataframe
+    normality_results = rbind(
+      normality_results,
+      data.frame(variable = v, group = g, p_value = test$p.value))
+  }
+}
+
+
+normality_results
+
+```
+
+El test de normalidad ha fallado en todas las variables, aun así esto es normal dado que el test de *Shapiro-Wilk* tiende a rechazar la hipótesis nula en casos en los que haymuchos datos como el mío:
+
+```{r}
+data_cleansed %>% count(nationalist_dummy)
+```
+
+Esto sucede debido a que, al haber tantos datos, el test *Shapiro-Wilk* detecta variaciones mínimas en la distribución dando lugar a estos resultados. Como el test es demasiado potente, es mejor llevar a cabo un análisis visual. A continuación voy a analizar la distribución de las variables:
+
+```{r}
+library(ggplot2)
+
+ggplot(data_cleansed, aes(x = v2exl_legitideolcr_0, fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de v2exl_legitideolcr_0 por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = v2exl_legitideolcr_0)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de v2exl_legitideolcr_0 por grupo ideológico")
+
+```
+
+La variable `v2exl_legitideolcr_0` no presenta una distribución normal perfecta, especialmente en el grupo no nacionalista debido a que tiene muchos valores de 0 y en el caso del grupo nacionalista observamos la situación contraria. Esto tiene mucho sentido debido a que esta variable mide la presencia de ideología nacionalista dentro del gobierno de la nación. Esta acumulación de valores en las colas nos impide aceptar la normalidad para esta variable. **La variable `v2exl_legitideolcr_0` no es normal**.
+
+```{r}
+ggplot(data_cleansed, aes(x = v2exl_legitideolcr_1, fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de v2exl_legitideolcr_1 por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = v2exl_legitideolcr_1)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de v2exl_legitideolcr_1 por grupo ideológico")
+```
+
+La distribución de `v2exl_legitideolcr_1` es claramente no normal, tiene colas muy pesadas y no se ajusta a la recta que indica una distribución normal.
+
+```{r}
+ggplot(data_cleansed, aes(x = v2exl_legitideolcr_2, fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de v2exl_legitideolcr_2 por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = v2exl_legitideolcr_2)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de v2exl_legitideolcr_2 por grupo ideológico")
+```
+
+La variable `v2exl_legitideolcr_2` no se ajusta a la distribución normal al igual que las anteriores debido a la acumulación de valores extremos en las colas, especialmente valores de `0`.
+
+```{r}
+ggplot(data_cleansed, aes(x = v2exl_legitideolcr_3, fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de v2exl_legitideolcr_3 por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = v2exl_legitideolcr_3)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de v2exl_legitideolcr_3 por grupo ideológico")
+```
+
+La distribución de la variable `v2exl_legitideolcr_3` es incluso más extrema que las anteriores, la mayoría de valores se concentran en el 0 y el resto son anecdóticos. La variable no tiene una distribución normal.
+
+```{r}
+ggplot(data_cleansed, aes(x = Per.capita.GNI, fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de Per.capita.GNI por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = Per.capita.GNI)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de Per.capita.GNI por grupo ideológico")
+```
+
+Los datos de `Per.capita.GNI` tampoco tienen distribución normal ya que la mayoría de valores son muy bajos y cercanos a 0.
+
+```{r}
+ggplot(data_cleansed, aes(x = Gross.Domestic.Product..GDP., fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de Gross.Domestic.Product..GDP. por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = Gross.Domestic.Product..GDP.)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de Gross.Domestic.Product..GDP. por grupo ideológico")
+```
+
+La distribución de `Gross.Domestic.Product..GDP.` es muy similar a la de `Per.capita.GNI` la mayoría de valores tienden a 0. Esto tiene sentido porque el significado de las variables es muy similar y su correlación era elevada.
+
+```{r}
+ggplot(data_cleansed, aes(x = Gross.National.Income.GNI..in.USD, fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de Gross.National.Income.GNI..in.USD por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = Gross.National.Income.GNI..in.USD)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de Gross.National.Income.GNI..in.USD por grupo ideológico")
+```
+
+De nuevo, misma distribución de antes, en este caso no es el PIB sino los ingresos, pero sigue teniendo una distribución similar a las anteriores y no es normal.
+
+```{r}
+ggplot(data_cleansed, aes(x = Total.Value.Added, fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de Total.Value.Added por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = Total.Value.Added)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de Total.Value.Added por grupo ideológico")
+```
+
+De nuevo, misma explicación de antes, las variables siguen la misma distribución porque a más PIB e ingresos mayor valor añadido. La variable no sigue una distribución normal y evoluciona de forma similar a las demás.
+
+```{r}
+ggplot(data_cleansed, aes(x = Mining..Manufacturing..Utilities..ISIC.C.E., fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de Mining..Manufacturing..Utilities..ISIC.C.E. por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = Mining..Manufacturing..Utilities..ISIC.C.E.)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de Mining..Manufacturing..Utilities..ISIC.C.E. por grupo ideológico")
+```
+
+Esta variable presenta la misma distribución que las anteriores, su distribución no es Normal.
+
+```{r}
+ggplot(data_cleansed, aes(x = Other.Activities..ISIC.J.P., fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de Other.Activities..ISIC.J.P. por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = Other.Activities..ISIC.J.P.)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de Other.Activities..ISIC.J.P. por grupo ideológico")
+```
+
+La variable no presenta una distribución normal ya que tiene muchos valores decercanos a 0 que impiden que se aproxime a esta distribución.
+
+```{r}
+ggplot(data_cleansed, aes(x = Final.consumption.expenditure, fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de Final.consumption.expenditure por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = Final.consumption.expenditure)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de Final.consumption.expenditure por grupo ideológico")
+```
+
+La variable se comporta como las anteriores, sus valores se aproximan mucho al 0 u no sigue una distribución normal.
+
+```{r}
+ggplot(data_cleansed, aes(x = General.government.final.consumption.expenditure, fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de General.government.final.consumption.expenditure por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = General.government.final.consumption.expenditure)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de General.government.final.consumption.expenditure por grupo ideológico")
+```
+
+La variable `General.government.final.consumption.expenditure` Aglutinamuchos valores alrededor del 0 indicando una distribución no normal.
+
+```{r}
+ggplot(data_cleansed, aes(x = Exports.of.goods.and.services, fill = factor(nationalist_dummy))) +
+  geom_histogram(bins = 40, alpha = 0.6, position = "identity") +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(
+    fill = "Nationalist",
+    title = "Distribución de Exports.of.goods.and.services por grupo ideológico"
+  )
+
+ggplot(data_cleansed, aes(sample = Exports.of.goods.and.services)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~ nationalist_dummy, scales = "free") +
+  theme_minimal() +
+  labs(title = "Q–Q plot de Exports.of.goods.and.services por grupo ideológico")
+```
+
+Los datos se aglutinan principalmente alrededor del 0 indicando valores bajos. La distribución se extiende hasta la magnitud de los miles de millones, indicando la posible presencia de outliers. Esto sucede también en las anteriores variables. En cualquier caso, la distribución no es normal.
+
+#### Resumen de resultados
+
+Ninguna de las variables presenta distribución normal para ninguno de los grupos. En el caso de las variables ideológicas, los datos tienden a aglutinarse alrededor del 0 y el 1 en mayor o menor medida y no se ajustan a una distribución normal real. En el caso de las variables socieconómicas, las variables tienden a aglutinar sus valores alrededor del 0 posiblemente debido a que las diferencias existentes desde siempre entre los paises y a que al ser datos temporales, el valor del dinero cambia y la distribución de la riqueza ha tendido a concentrarse a lo largo de los años exacerbando estas diferencias. En cualquier caso, sea cual sea la causa, incluida la presencia de outliers, las variables no presentan distribución normal.
+
+### Test de Levene de homogeneidad de varianzas
+
+Dado que las variables no siguen una distribución normal y presentan asimetrías y valores extrémos se utilizará el test de Levene centrado en la mediana (también conocido como test de Brown–Forsythe) para medir la homogeneidad de las varianzas ya que es más robusto frente a estas características.
+
+Antes voy a aplicar una transformación a factor sencilla de la variable `nationalist_dummy` para que el test no falle:
+
+```{r}
+data_cleansed = data_cleansed %>% mutate(nationalist_dummy = factor(nationalist_dummy))
+```
+
+```{r}
+library(car)
+library(purrr)
+library(broom)
+
+vars_num = data_cleansed %>%
+  select(-nationalist_dummy, -year) %>%   # excluyo la dummy y year
+  select(where(is.numeric)) %>%           # me quedo solo con numéricas
+  names()
+
+bf_results = map_df(vars_num, function(v) {
+  test = leveneTest(
+    reformulate("nationalist_dummy", v),
+    data = data_cleansed,
+    center = median
+  )
+  
+  tidy(test) %>%
+    mutate(variable = v)
+})
+
+bf_results
+```
+
+El test de Levene encuentra p-valores muy pequeños indicando que se aprencian diferencias estadísticamente significativas entre los 2 grupos de variables. Esto implica que no puedo utilizar un t-test clásico para comparar las distribuciones de las variables entre los dos grupo, por ello en la siguiente sección se aplicará el U test de Mann-Whitney para compararlas.
+
+### Test U Mann-Whitney
+
+En esta sección se comparan las distribuciones de las variables usando el test U de Mann-Whitney para verificar si hay diferencias significativas entre los valores de los 2 grupos:
+
+```{r}
+# Aplicar test de Mann–Whitney U (Wilcoxon rank-sum)
+mw_results = map_df(vars_num, function(v) {
+  
+  test = wilcox.test(
+    data_cleansed[[v]] ~ data_cleansed$nationalist_dummy,
+    exact = FALSE
+  )
+  
+  tidy(test) %>%
+    mutate(variable = v)
+})
+
+# Resultados
+mw_results
+```
+
+Este test no paramétrico permite comparar si las distribuciones (mediana) difiere entre las 2 clases (1 y 0) para la variable `nationalist_dummy`. Este test es robusto para el caso de nuestros datos ya que presentan no normalidad, ni homogeneidad de las varianzas entre las 2 clases objetivo. En todos los casos el p-value vuelve a salir extremadamente pequeño indicando para todas las variables diferencias significativas entre los paises nacionalistas y los no nacionalistas.
+
+## Exportación de datos
+
+Los datos finalmente limpios, filtrados y analizados serán exportados para su reutilización en el proceso de creación de gráficos:
+
+```{r}
+write.csv(data_cleansed, file = "data/cleansed_dataset.csv", row.names = FALSE)
+
+```
